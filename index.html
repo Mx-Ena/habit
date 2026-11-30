@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="A simple daily habit tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Daily Progress</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#171717;--muted:#777;--line:#e8e8e5;--soft:#f0f0ed;--accent:#202020;--good:#23865b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}.app{max-width:760px;margin:auto;padding:24px 18px 60px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:10px 0 22px}
+h1{font-size:28px;letter-spacing:-1px;margin:0;font-weight:700}.date{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:5px}
+.top-actions{display:flex;gap:8px}.iconbtn,.tab,.secondary{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 12px}
+.progress-card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.progress-head strong{font-size:14px}.percent{font-size:24px;font-weight:700;letter-spacing:-1px}
+.track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:var(--good);border-radius:99px;transition:width .2s}
+.progress-sub{font-size:12px;color:var(--muted);margin-top:9px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:18px 0 15px}.tab{white-space:nowrap;font-size:13px}.tab.active{background:var(--ink);color:white;border-color:var(--ink)}
+.section{margin:18px 0}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px}.section-head h2{font-size:15px;margin:0;font-weight:650}.count{font-size:12px;color:var(--muted)}
+.habits{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.habit{display:flex;align-items:center;gap:12px;padding:12px 13px;border-bottom:1px solid var(--line);min-height:49px}.habit:last-child{border-bottom:0}
+.habit input{appearance:none;width:21px;height:21px;border:1.5px solid #c8c8c3;border-radius:6px;flex:0 0 21px;margin:0;display:grid;place-content:center}
+.habit input:checked{background:var(--ink);border-color:var(--ink)}.habit input:checked:after{content:"✓";color:white;font-size:14px;line-height:1}
+.habit label{flex:1;cursor:pointer}.habit.done label{text-decoration:line-through;color:#999}
+.detail{font-size:12px;color:var(--muted);white-space:nowrap}
+.addrow{display:flex;gap:8px;margin-top:9px}.addrow input{min-width:0;flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:white}.addrow button,.primary{border:0;background:var(--ink);color:white;border-radius:10px;padding:10px 14px}
+.note{font-size:12px;color:var(--muted);margin:12px 2px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.stat b{display:block;font-size:23px;letter-spacing:-1px}.stat span{font-size:12px;color:var(--muted)}
+.dayrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.dayrow:last-child{border:0}.dayrow small{display:block;color:var(--muted);font-size:12px}
+.empty{color:var(--muted);font-size:13px;padding:18px 2px}
+.modal-back{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;padding:18px}.modal{background:white;border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:85vh;overflow:auto}.modal h2{margin:0 0 10px;font-size:18px}.modal p{font-size:13px;color:var(--muted)}.modal button{margin:5px 5px 0 0}.danger{color:#a22}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:26px}
+@media(min-width:650px){.app{padding:34px 24px 70px}.habit{padding:13px 16px}.section{margin:22px 0}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><h1>Daily Progress</h1><div class="date" id="today"></div></div>
+ <div class="top-actions"><button class="iconbtn" id="manageBtn" aria-label="Settings">Settings</button></div>
+</header>
+<div class="progress-card">
+ <div class="progress-head"><strong>Today's completion</strong><span class="percent" id="percent">0%</span></div>
+ <div class="track"><div class="fill" id="fill"></div></div>
+ <div class="progress-sub" id="progressSub">0 of 0 habits completed</div>
+</div>
+<nav class="tabs">
+ <button class="tab active" data-view="today">Today</button>
+ <button class="tab" data-view="week">Week</button>
+ <button class="tab" data-view="history">History</button>
+</nav>
+<main id="main"></main>
+<footer>Your progress is saved on this device. Export a backup in Settings.</footer>
+</div>
+<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true">
+<h2>Settings & data</h2>
+<p>Habits and daily records are saved in this browser on this device. To move progress between your phone and computer, export a backup here and import it on the other device.</p>
+<button class="secondary" id="exportBtn">Export backup</button>
+<button class="secondary" id="importBtn">Import backup</button>
+<input type="file" id="importFile" accept="application/json" hidden>
+<hr style="border:0;border-top:1px solid #eee;margin:17px 0">
+<p>You can edit the habit names in the Today view by adding new habits. Existing habits can be removed from their row menu.</p>
+<button class="secondary" id="closeModal">Close</button>
+</div></div>
+<script>
+const DEFAULT = [
+ {name:"Exercise",items:[["Vision","10 repetitions"],["Mew","10 repetitions"],["Cat","10 repetitions"],["Stretch","5 minutes"],["Sleep","8 hours"],["Breath","5 minutes"]]},
+ {name:"Alignment",items:[["Goals","Review goals"],["Gratitude","1 entry"],["Review","Daily review"]]},
+ {name:"Health",items:[["Creatine","5 g"],["Vitamin D","1 dose"],["ADHD medication","30 mg"],["Iron","1 dose"],["Water","2.5 ml (as written in your list)"]]},
+ {name:"Strength",items:[["Stretch","1 session"],["Plank","1 session"],["Handstand","1 session"]]},
+ {name:"Knowledge",items:[["Fiction","5 minutes"],["German","1 sentence"],["Philosophy","1 concept"],["Finance","1 concept"],["Motivation","1 video"]]},
+ {name:"Progress",items:[["Journal","1 entry"],["Review","1 review"],["Comedy","1 joke"]]},
+ {name:"Self-Care",items:[["Brush","1 session"],["Floss","1 session"],["Oil","1 session"],["Silk","1 session"],["Plait","1 session"],["SPF","1 application"],["Face","1 session"]]},
+ {name:"Streaks",items:[["Sudoku","Daily"],["Wordle","Daily"],["Duolingo","Daily"],["Chess","5 minutes"],["Capitals","Daily"],["Word of the day","Daily"]]}
+];
+const DEFAULT_RESTRICTIONS=[["No G/F","Avoid"],["No TV","Avoid"],["No SGR","Avoid"]];
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const dateLabel=k=>new Date(k+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+let data=load();
+let view="today";
+function load(){try{const x=JSON.parse(localStorage.getItem("dailyTrackerV1"));if(x&&x.days&&x.categories)return x}catch(e){}return {categories:structuredClone(DEFAULT),restrictions:structuredClone(DEFAULT_RESTRICTIONS),days:{}}}
+function save(){localStorage.setItem("dailyTrackerV1",JSON.stringify(data))}
+function day(k=todayKey()){if(!data.days[k])data.days[k]={done:[],restrictionDone:[],created:new Date().toISOString()};return data.days[k]}
+function allIds(){return data.categories.flatMap(c=>c.items.map(i=>c.name+"::"+i[0])).concat(data.restrictions.map(x=>"restriction::"+x[0]))}
+function counts(k=todayKey()){const d=day(k),ids=allIds();const done=d.done.filter(x=>ids.includes(x)).length+d.restrictionDone.filter(x=>ids.includes(x)).length;return {done,total:ids.length,pct:ids.length?Math.round(done/ids.length*100):0}}
+function render(){document.getElementById("today").textContent=dateLabel(todayKey());const c=counts();document.getElementById("percent").textContent=c.pct+"%";document.getElementById("fill").style.width=c.pct+"%";document.getElementById("progressSub").textContent=`${c.done} of ${c.total} habits completed`;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===view));if(view==="today")renderToday();if(view==="week")renderWeek();if(view==="history")renderHistory()}
+function renderToday(){const d=day(),main=document.getElementById("main");main.innerHTML="";
+data.categories.forEach(cat=>{const section=document.createElement("section");section.className="section";const completed=cat.items.filter(i=>d.done.includes(cat.name+"::"+i[0])).length;section.innerHTML=`<div class="section-head"><h2>${esc(cat.name)}</h2><span class="count">${completed}/${cat.items.length}</span></div><div class="habits"></div><div class="addrow"><input aria-label="New ${esc(cat.name)} habit" placeholder="Add a habit to ${esc(cat.name)}"><button>Add</button></div>`;const list=section.querySelector(".habits");cat.items.forEach(item=>list.appendChild(habitRow(cat.name,item[0],item[1],d)));section.querySelector("button").onclick=()=>{const input=section.querySelector("input"),name=input.value.trim();if(!name)return;if(cat.items.some(i=>i[0].toLowerCase()===name.toLowerCase()))return;cat.items.push([name,""]);save();render()};section.querySelector("input").onkeydown=e=>{if(e.key==="Enter")section.querySelector("button").click()};main.appendChild(section)});
+const sec=document.createElement("section");sec.className="section";sec.innerHTML=`<div class="section-head"><h2>Restrictions</h2><span class="count">Daily standards</span></div><div class="habits"></div>`;data.restrictions.forEach(item=>sec.querySelector(".habits").appendChild(habitRow("restriction",item[0],item[1],d,true)));main.appendChild(sec);
+}
+function habitRow(cat,name,detail,d,isRestriction=false){const id=(isRestriction?"restriction":cat)+"::"+name;const done=(isRestriction?d.restrictionDone:d.done).includes(id);const row=document.createElement("div");row.className="habit"+(done?" done":"");const cb=document.createElement("input");cb.type="checkbox";cb.checked=done;cb.id="h"+Math.random().toString(36).slice(2);const label=document.createElement("label");label.htmlFor=cb.id;label.textContent=name;const info=document.createElement("span");info.className="detail";info.textContent=detail||"";cb.onchange=()=>{const arr=isRestriction?d.restrictionDone:d.done;if(cb.checked)arr.push(id);else{const ix=arr.indexOf(id);if(ix>=0)arr.splice(ix,1)}save();render()};const more=document.createElement("button");more.className="iconbtn";more.textContent="×";more.title="Remove habit";more.style.padding="3px 9px";more.onclick=()=>{if(!confirm(`Remove "${name}" from your tracker? Past records are retained.`))return;if(isRestriction)data.restrictions=data.restrictions.filter(x=>x[0]!==name);else{const c=data.categories.find(x=>x.name===cat);c.items=c.items.filter(x=>x[0]!==name)}save();render()};row.append(cb,label,info,more);return row}
+function renderWeek(){const main=document.getElementById("main");main.innerHTML='<div class="panel"><h2 style="font-size:16px;margin:0 0 12px">This week</h2><div class="grid" id="stats"></div><div id="days" style="margin-top:14px"></div></div>';let keys=[];const now=new Date();const monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));for(let i=0;i<7;i++){const x=new Date(monday);x.setDate(monday.getDate()+i);keys.push(keyOf(x))}let total=0,done=0,active=0;keys.forEach(k=>{if(data.days[k])active++;const c=counts(k);total+=c.total;done+=c.done});document.getElementById("stats").innerHTML=`<div class="stat"><b>${active}/7</b><span>Days with activity</span></div><div class="stat"><b>${total?Math.round(done/total*100):0}%</b><span>Weekly completion</span></div>`;const days=document.getElementById("days");keys.forEach(k=>{const c=counts(k),r=document.createElement("div");r.className="dayrow";r.innerHTML=`<div>${dateLabel(k).split(",")[0]}<small>${k===todayKey()?"Today":k}</small></div><strong>${c.pct}% <span style="font-size:12px;color:#888;font-weight:400">${c.done}/${c.total}</span></strong>`;days.appendChild(r)})}
+function renderHistory(){const main=document.getElementById("main");main.innerHTML='<div class="panel"><h2 style="font-size:16px;margin:0 0 12px">Daily history</h2><div id="history"></div></div>';const list=document.getElementById("history"),keys=Object.keys(data.days).sort().reverse();if(!keys.length){list.innerHTML='<div class="empty">Your completed days will appear here.</div>';return}keys.forEach(k=>{const c=counts(k),r=document.createElement("div");r.className="dayrow";r.innerHTML=`<div>${dateLabel(k)}<small>${c.done} of ${c.total} completed</small></div><strong>${c.pct}%</strong>`;list.appendChild(r)})}
+function keyOf(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
+document.getElementById("manageBtn").onclick=()=>document.getElementById("modalBack").style.display="flex";
+document.getElementById("closeModal").onclick=()=>document.getElementById("modalBack").style.display="none";
+document.getElementById("modalBack").onclick=e=>{if(e.target.id==="modalBack")e.currentTarget.style.display="none"};
+document.getElementById("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="daily-progress-backup-"+todayKey()+".json";a.click();URL.revokeObjectURL(a.href)};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x.days||!x.categories)throw Error();if(confirm("Import this backup? It will replace the data currently stored in this browser.")){data=x;save();document.getElementById("modalBack").style.display="none";render()}}catch(err){alert("That file does not look like a valid Daily Progress backup.")}e.target.value=""};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
